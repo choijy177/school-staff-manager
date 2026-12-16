@@ -82,6 +82,13 @@ th{background:#f8f9fb;font-size:12px;color:var(--muted);white-space:nowrap}
 <main>
 <section data-page="input">
  <div class="note">주민등록번호는 여기에 적지 않고 <b>경력증명서를 발급할 때만</b> 입력합니다. 그 밖의 자료는 <b>이 컴퓨터의 이 브라우저에만</b> 저장됩니다.</div>
+ <div class="card"><h2>현재 교감 · 교장</h2>
+  <form id="admin" class="grid" autocomplete="off">
+   <label class="s2">교감 성명<input name="vice"></label>
+   <label class="s2">교장 성명<input name="principal"></label>
+  </form>
+  <div style="margin-top:8px;color:var(--muted);font-size:12px">관리자가 바뀌면 여기만 고치세요. 새로 만드는 대장 줄과 모든 경력증명서에 새 이름이 들어가고, 이미 만든 대장 줄은 그대로 남습니다.</div>
+ </div>
  <div class="card"><h2 id="xTitle">새 외부강사 계약 입력</h2>
   <form id="xEntry" class="grid" autocomplete="off">
    <label>① 구분<input name="kind" required placeholder="직접 입력"></label>
@@ -98,6 +105,8 @@ th{background:#f8f9fb;font-size:12px;color:var(--muted);white-space:nowrap}
    <label class="s2">계약 공문번호<input name="doc" placeholder="교무-1234(2026.02.26.)"></label>
    <label>직위(증명서)<input name="title" value="강사"></label>
    <label>증명서의 구분 칸(비워도 됨)<input name="grade"></label>
+   <label class="s2">대장의 검토자(교감)<input name="vice"></label>
+   <label class="s2">대장의 확인자(교장)<input name="principal"></label>
    <div class="s4" id="xTerm" style="color:var(--accent);font-weight:700"></div>
    <div class="s4 bar"><button class="btn p" id="xSave">만들기</button><button type="button" class="btn" id="xCancel">새로 쓰기</button></div>
   </form>
@@ -135,8 +144,6 @@ th{background:#f8f9fb;font-size:12px;color:var(--muted);white-space:nowrap}
    <label>용도<input name="use" value="제출용"></label>
    <label>상벌 사항<input name="award" value="해당없음"></label>
    <label>직위 해제<input name="demote" value="해당없음"></label>
-   <label class="s2">교감 성명<input name="vice"></label>
-   <label class="s2">교장 성명<input name="principal"></label>
   </form>
   <h2 style="margin:18px 0 8px">근무 기간 <span class="tag" id="certSum"></span></h2>
   <div class="scroll"><table id="periods"></table></div>
@@ -189,10 +196,10 @@ function renderExt(){
  const rows=xRows();
  $('#xLedger').innerHTML=`<h3>${sel.value?esc(sel.value)+'학년도 ':''}교육과정내외 외부강사 대장</h3><table>
  <tr><th style="width:5%">연번</th><th style="width:9%">계약일자</th><th style="width:17%">프로그램명</th><th style="width:8%">강사명</th><th style="width:11%">주민등록번호</th><th style="width:13%">계약기간</th><th style="width:6%">총시수</th><th style="width:13%">계약근거 (공문번호)</th><th style="width:6%">기재자<br>(담당)</th><th style="width:6%">검토자<br>(교감)</th><th style="width:6%">확인자<br>(교장)</th><th class="noprint">관리</th></tr>
- ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(dot(r.signed))}</td><td>${esc(r.program)}</td><td>${esc(r.person)}</td><td></td><td>${esc(dot(r.from))}<br>~ ${esc(dot(r.to))}</td><td>${esc(r.total)}</td><td>${esc(r.doc)}</td><td></td><td></td><td></td><td class="noprint" style="white-space:nowrap"><button class="btn sm" data-edit="${esc(r.id)}">수정</button> <button class="btn sm d" data-del="${esc(r.id)}">삭제</button></td></tr>`).join('')}
+ ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(dot(r.signed))}</td><td>${esc(r.program)}</td><td>${esc(r.person)}</td><td></td><td>${esc(dot(r.from))}<br>~ ${esc(dot(r.to))}</td><td>${esc(r.total)}</td><td>${esc(r.doc)}</td><td></td><td>${esc(r.vice||db.school.vice)}</td><td>${esc(r.principal||db.school.principal)}</td><td class="noprint" style="white-space:nowrap"><button class="btn sm" data-edit="${esc(r.id)}">수정</button> <button class="btn sm d" data-del="${esc(r.id)}">삭제</button></td></tr>`).join('')}
  ${('<tr>'+'<td style="height:34px"></td>'.repeat(11)+'<td class="noprint"></td></tr>').repeat(Math.max(0,10-rows.length))}</table>`;
 }
-function resetExt(){xEditing=null;xEntry.reset();$('#xTerm').textContent='';$('#xTitle').textContent='새 외부강사 계약 입력';$('#xSave').textContent='만들기'}
+function resetExt(){xEditing=null;xEntry.reset();$('#xTerm').textContent='';fillEntryAdmin();$('#xTitle').textContent='새 외부강사 계약 입력';$('#xSave').textContent='만들기'}
 xEntry.addEventListener('submit',e=>{
  e.preventDefault();
  const r=Object.fromEntries(new FormData(xEntry));r.person=r.person.trim();
@@ -204,7 +211,7 @@ xEntry.addEventListener('submit',e=>{
 $('#xCancel').onclick=resetExt;
 $('#xList').onclick=$('#xLedger').onclick=e=>{
  const {edit,del}=e.target.dataset;
- if(edit){$('[data-tab=input]').click();const r=db.ext.find(x=>x.id===edit);xEditing=edit;[...xEntry.elements].forEach(el=>{if(el.name)el.value=r[el.name]??''});showTerm();
+ if(edit){$('[data-tab=input]').click();const r=db.ext.find(x=>x.id===edit);xEditing=edit;[...xEntry.elements].forEach(el=>{if(el.name)el.value=r[el.name]||(ROLES.includes(el.name)?db.school[el.name]||'':'')});showTerm();
   $('#xTitle').textContent='외부강사 계약 수정';$('#xSave').textContent='수정 저장';xEntry.scrollIntoView({behavior:'smooth',block:'center'})}
  if(del&&confirm('이 계약을 삭제할까요?')){db.ext=db.ext.filter(x=>x.id!==del);persist();resetExt();renderExt()}
 };
@@ -218,8 +225,8 @@ $('#xSample').onclick=()=>{
 $('#xClear').onclick=()=>{if(confirm('외부강사 계약을 모두 지울까요? 되돌릴 수 없습니다.')){db.ext=[];persist();resetExt();renderExt()}};
 $('#xYear').onchange=renderExt;
 $('#xCsv').onclick=()=>{
- const head=['연번','계약일자','프로그램명','강사명','주민등록번호','계약기간','총시수','계약근거(공문번호)'];
- saveCsv(`외부강사대장_개인정보_${today()}.csv`,[head,...xRows().map((r,i)=>[i+1,r.signed,r.program,r.person,'',`${dot(r.from)}~${dot(r.to)}`,r.total,r.doc])]);
+ const head=['연번','계약일자','프로그램명','강사명','주민등록번호','계약기간','총시수','계약근거(공문번호)','검토자(교감)','확인자(교장)'];
+ saveCsv(`외부강사대장_개인정보_${today()}.csv`,[head,...xRows().map((r,i)=>[i+1,r.signed,r.program,r.person,'',`${dot(r.from)}~${dot(r.to)}`,r.total,r.doc,r.vice||db.school.vice,r.principal||db.school.principal])]);
 };
 
 
@@ -280,7 +287,7 @@ function renderCert(){
  periods.forEach((r,i)=>{const el=$(`[data-term="${i}"]`);if(el)el.textContent=termOf(r)});
  $('#certSum').textContent=list.length?'합계 '+term(m,d):'날짜를 넣으면 계산됩니다';
  const same=people.filter(([,r])=>r.person===o.person.value).length>1;
- const warn=[overlap&&'계약기간이 서로 겹치는 건이 있습니다. 근무기간 합계를 확인해 주세요.',list.some(r=>r.to>o.date.value)&&'발급일 뒤에 끝나는 계약이 있습니다. 종료일까지 모두 합산됩니다.',periods.some(r=>r.from&&r.to&&!valid(r))&&'종료일이 시작일보다 빠른 기간은 증명서에서 뺐습니다.',same&&'같은 이름이 연락처별로 따로 묶여 있습니다. 대상자를 확인해 주세요.'].filter(Boolean);
+ const warn=[overlap&&'계약기간이 서로 겹치는 건이 있습니다. 근무기간 합계를 확인해 주세요.',list.some(r=>r.to>o.date.value)&&'발급일 뒤에 끝나는 계약이 있습니다. 종료일까지 모두 합산됩니다.',periods.some(r=>r.from&&r.to&&!valid(r))&&'종료일이 시작일보다 빠른 기간은 증명서에서 뺐습니다.',(!db.school.vice||!db.school.principal)&&'① 입력하기에서 현재 교감·교장 성명을 넣어 주세요.',same&&'같은 이름이 연락처별로 따로 묶여 있습니다. 대상자를 확인해 주세요.'].filter(Boolean);
  $('#certWarn').innerHTML=warn.join('<br>');$('#certWarn').classList.toggle('hide',!warn.length);
  const [y,mm,dd]=(o.date.value||today()).split('-');
  const body=list.map(r=>{const p=span(r.from,r.to);return `<tr style="height:11mm"><td style="font-size:10.5pt;white-space:nowrap">${esc(r.from)}</td><td colspan="2" style="font-size:10.5pt;white-space:nowrap">${esc(r.to)}</td><td>${term(p.m,p.d)}</td><td>${esc(r.grade)}</td><td colspan="2">${esc(r.title||'강사')}</td><td colspan="3">${esc(r.program)}${r.total?`<br>(총${esc(String(r.total).replace(/^총|시간$/g,'').trim())}시간)`:''}</td></tr>`});
@@ -301,14 +308,26 @@ function renderCert(){
  <tr style="height:9mm"><td class="lb" rowspan="2">직 위<br>해 제</td><td class="lb" colspan="4">년　월　일</td><td class="lb" colspan="5">사 유</td><td class="lb">처 분 청</td></tr>
  <tr style="height:9mm"><td class="l" colspan="4">${esc(o.demote.value)}</td><td colspan="5"></td><td></td></tr>
  <tr style="height:6mm"><td class="lb" rowspan="2">용 도</td><td class="l" colspan="5" rowspan="2">${esc(o.use.value)}</td><td class="lb" rowspan="2">대<br>조</td><td class="lb" colspan="2">교감</td><td class="lb" rowspan="2">확<br>인</td><td class="lb">교장</td></tr>
- <tr style="height:12mm"><td colspan="2">${esc(o.vice.value)} ㊞</td><td>${esc(o.principal.value)} ㊞</td></tr>
+ <tr style="height:12mm"><td colspan="2">${esc(db.school.vice)} ㊞</td><td>${esc(db.school.principal)} ㊞</td></tr>
  <tr style="height:36mm"><td class="none" colspan="11"><div class="st">위와 같이 근무경력을 증명합니다.</div><div class="dt">${+y}년 ${+mm}월 ${+dd}일</div><div class="sg">${SCHOOL}장<small>(직인)</small></div></td></tr></table>`;
 }
 
 function render(){renderExt();renderCert()}
-certOpt.vice.value=db.school.vice||'';certOpt.principal.value=db.school.principal||'';
+const admin=$('#admin'), ROLES=['vice','principal'];
+const fillAdmin=()=>ROLES.forEach(k=>admin[k].value=db.school[k]||'');
+const fillEntryAdmin=()=>ROLES.forEach(k=>xEntry[k].value=db.school[k]||'');
+admin.addEventListener('submit',e=>e.preventDefault());
+/* change: 이름을 다 적고 칸을 벗어날 때. 이름이 빈 옛 줄에는 바뀌기 전 이름을 남긴다 */
+admin.addEventListener('change',e=>{
+ const k=e.target.name, old=db.school[k], now=e.target.value.trim();
+ if(old&&old!==now)db.ext.forEach(r=>{if(!r[k])r[k]=old});
+ const follow=!xEditing&&(!xEntry[k].value||xEntry[k].value===(old||''));
+ db.school[k]=now;if(follow)xEntry[k].value=now;
+ persist();render();
+});
+fillAdmin();fillEntryAdmin();
 certOpt.who.addEventListener('change',()=>renderCert());
-certOpt.addEventListener('input',e=>{if(e.target===certOpt.who)manual=!certOpt.who.value;db.school.vice=certOpt.vice.value;db.school.principal=certOpt.principal.value;persist();renderCert()});
+certOpt.addEventListener('input',e=>{if(e.target===certOpt.who)manual=!certOpt.who.value;renderCert()});
 certOpt.addEventListener('submit',e=>e.preventDefault());
 $('#xBackup').onclick=()=>download(`외부강사_개인정보_백업_${today()}.json`,JSON.stringify(db,null,1),'application/json');
 $('#xRestore').onclick=()=>$('#file').click();
@@ -317,7 +336,7 @@ $('#file').onchange=async e=>{
  try{const s=JSON.parse(await f.text()), date=/^\d{4}-\d{2}-\d{2}$/;
   if(!Array.isArray(s.ext)||!s.ext.every(r=>r.id&&r.person&&date.test(r.from)&&date.test(r.to)&&date.test(r.signed)))throw 0;
   if(db.ext.length&&!confirm('지금 목록을 백업 파일 내용으로 바꿀까요?'))return;
-  s.school=s.school||{};db=s;dropRrn();certOpt.vice.value=db.school.vice||'';certOpt.principal.value=db.school.principal||'';resetExt();render();
+  s.school=s.school||{};db=s;dropRrn();fillAdmin();resetExt();render();
  }catch(err){alert('이 프로그램에서 저장한 백업 파일이 아닙니다.')}
 };
 $$('[data-print]').forEach(b=>b.onclick=()=>{$('#pageStyle').textContent=`@page{size:A4 ${b.dataset.print};margin:${b.dataset.print==='portrait'?'14mm 18mm':'12mm'}}`;print()});
