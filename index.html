@@ -84,7 +84,7 @@ th{background:#f8f9fb;font-size:12px;color:var(--muted);white-space:nowrap}
  <div class="note">주민등록번호는 여기에 적지 않고 <b>경력증명서를 발급할 때만</b> 입력합니다. 그 밖의 자료는 <b>이 컴퓨터의 이 브라우저에만</b> 저장됩니다.</div>
  <div class="card"><h2 id="xTitle">새 외부강사 계약 입력</h2>
   <form id="xEntry" class="grid" autocomplete="off">
-   <label>① 구분<select name="kind" required><option>1. 디지털튜터</option><option>2. 기초학력강사</option><option>3. 두드림강사</option><option>4. 협력수업강사</option><option>5. 자율시간강사</option><option>6. 기타강사</option></select></label>
+   <label>① 구분<input name="kind" required placeholder="직접 입력"></label>
    <label class="s2">② 프로그램명<input name="program" required></label>
    <label>③ 근로자 성명<input name="person" required></label>
    <label class="s2">④ 근로자 주소<input name="address"></label>
@@ -92,16 +92,12 @@ th{background:#f8f9fb;font-size:12px;color:var(--muted);white-space:nowrap}
    <label>⑥ 계약 시작일<input name="from" type="date" required></label>
    <label>⑥ 계약 종료일<input name="to" type="date" required></label>
    <label>⑦ 계약일<input name="signed" type="date" required></label>
-   <label>⑭ 계약차시(총시간)<input name="total" type="number" min="0"></label>
-   <label>⑧ 주당시간<input name="weekHours" type="number" min="0" step="0.5"></label>
-   <label>⑨ 주당횟수<input name="weekCount" type="number" min="0"></label>
-   <label>⑩ 1시간 (분)<input name="unit" type="number" min="0" value="40"></label>
-   <label>⑪ 연속시간<input name="block" type="number" min="0"></label>
-   <label>⑫ 연속시간 (분)<input name="blockMin" type="number" min="0"></label>
+   <label>⑭ 계약차시(총시간)<input name="total" placeholder="직접 입력"></label>
+   <label>⑧ 주당시간<input name="weekHours" placeholder="직접 입력"></label>
    <label>⑬ 강사료 (시간당, 원)<input name="fee" type="number" min="0"></label>
    <label class="s2">계약 공문번호<input name="doc" placeholder="교무-1234(2026.02.26.)"></label>
    <label>직위(증명서)<input name="title" value="강사"></label>
-   <label>구분(증명서, 비워도 됨)<input name="grade"></label>
+   <label>증명서의 구분 칸(비워도 됨)<input name="grade"></label>
    <div class="s4" id="xTerm" style="color:var(--accent);font-weight:700"></div>
    <div class="s4 bar"><button class="btn p" id="xSave">만들기</button><button type="button" class="btn" id="xCancel">새로 쓰기</button></div>
   </form>
@@ -192,9 +188,9 @@ function renderExt(){
  sel.value=years.includes(cur)?cur:'';
  const rows=xRows();
  $('#xLedger').innerHTML=`<h3>${sel.value?esc(sel.value)+'학년도 ':''}교육과정내외 외부강사 대장</h3><table>
- <tr><th style="width:5%">연번</th><th style="width:9%">계약일자</th><th style="width:17%">프로그램명</th><th style="width:8%">강사명</th><th style="width:11%">주민등록번호</th><th style="width:13%">계약기간</th><th style="width:6%">총시수</th><th style="width:13%">계약근거 (공문번호)</th><th style="width:6%">기재자<br>(담당)</th><th style="width:6%">검토자<br>(교감)</th><th style="width:6%">확인자<br>(교장)</th></tr>
- ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(dot(r.signed))}</td><td>${esc(r.program)}</td><td>${esc(r.person)}</td><td></td><td>${esc(dot(r.from))}<br>~ ${esc(dot(r.to))}</td><td>${esc(r.total)}</td><td>${esc(r.doc)}</td><td></td><td></td><td></td></tr>`).join('')}
- ${('<tr>'+'<td style="height:34px"></td>'.repeat(11)+'</tr>').repeat(Math.max(0,10-rows.length))}</table>`;
+ <tr><th style="width:5%">연번</th><th style="width:9%">계약일자</th><th style="width:17%">프로그램명</th><th style="width:8%">강사명</th><th style="width:11%">주민등록번호</th><th style="width:13%">계약기간</th><th style="width:6%">총시수</th><th style="width:13%">계약근거 (공문번호)</th><th style="width:6%">기재자<br>(담당)</th><th style="width:6%">검토자<br>(교감)</th><th style="width:6%">확인자<br>(교장)</th><th class="noprint">관리</th></tr>
+ ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(dot(r.signed))}</td><td>${esc(r.program)}</td><td>${esc(r.person)}</td><td></td><td>${esc(dot(r.from))}<br>~ ${esc(dot(r.to))}</td><td>${esc(r.total)}</td><td>${esc(r.doc)}</td><td></td><td></td><td></td><td class="noprint" style="white-space:nowrap"><button class="btn sm" data-edit="${esc(r.id)}">수정</button> <button class="btn sm d" data-del="${esc(r.id)}">삭제</button></td></tr>`).join('')}
+ ${('<tr>'+'<td style="height:34px"></td>'.repeat(11)+'<td class="noprint"></td></tr>').repeat(Math.max(0,10-rows.length))}</table>`;
 }
 function resetExt(){xEditing=null;xEntry.reset();$('#xTerm').textContent='';$('#xTitle').textContent='새 외부강사 계약 입력';$('#xSave').textContent='만들기'}
 xEntry.addEventListener('submit',e=>{
@@ -206,17 +202,17 @@ xEntry.addEventListener('submit',e=>{
  persist();resetExt();render();
 });
 $('#xCancel').onclick=resetExt;
-$('#xList').onclick=e=>{
+$('#xList').onclick=$('#xLedger').onclick=e=>{
  const {edit,del}=e.target.dataset;
- if(edit){const r=db.ext.find(x=>x.id===edit);xEditing=edit;[...xEntry.elements].forEach(el=>{if(el.name)el.value=r[el.name]??''});showTerm();
+ if(edit){$('[data-tab=input]').click();const r=db.ext.find(x=>x.id===edit);xEditing=edit;[...xEntry.elements].forEach(el=>{if(el.name)el.value=r[el.name]??''});showTerm();
   $('#xTitle').textContent='외부강사 계약 수정';$('#xSave').textContent='수정 저장';xEntry.scrollIntoView({behavior:'smooth',block:'center'})}
  if(del&&confirm('이 계약을 삭제할까요?')){db.ext=db.ext.filter(x=>x.id!==del);persist();resetExt();renderExt()}
 };
 $('#xSample').onclick=()=>{
  if(db.ext.length&&!confirm('목록에 예시 2건을 덧붙일까요?'))return;
- const base={address:'경기도 ○○시 ○○로 1',phone:'010-0000-0000',unit:'40',blockMin:'80',block:'2'};
- db.ext.push({...base,id:uid(),kind:'2. 기초학력강사',program:'기초학력 향상 프로그램',person:'예시강사A',from:'2026-03-09',to:'2026-07-17',signed:'2026-03-04',weekHours:'4',weekCount:'2',total:'72',fee:'30000',doc:'교무-1(2026.03.02.)'},
-  {...base,id:uid(),kind:'4. 협력수업강사',program:'체육 협력수업',person:'예시강사B',from:'2026-04-06',to:'2026-12-18',signed:'2026-03-30',weekHours:'2',weekCount:'1',total:'60',fee:'35000',doc:'교무-2(2026.03.27.)'});
+ const base={address:'경기도 ○○시 ○○로 1',phone:'010-0000-0000',};
+ db.ext.push({...base,id:uid(),kind:'2. 기초학력강사',program:'기초학력 향상 프로그램',person:'예시강사A',from:'2026-03-09',to:'2026-07-17',signed:'2026-03-04',weekHours:'4',total:'72',fee:'30000',doc:'교무-1(2026.03.02.)'},
+  {...base,id:uid(),kind:'4. 협력수업강사',program:'체육 협력수업',person:'예시강사B',from:'2026-04-06',to:'2026-12-18',signed:'2026-03-30',weekHours:'2',total:'60',fee:'35000',doc:'교무-2(2026.03.27.)'});
  persist();render();
 };
 $('#xClear').onclick=()=>{if(confirm('외부강사 계약을 모두 지울까요? 되돌릴 수 없습니다.')){db.ext=[];persist();resetExt();renderExt()}};
@@ -262,7 +258,7 @@ function loadPerson(){
 function renderPeriods(){
  const inp=(i,k,type,w)=>`<input type="${type}" data-i="${i}" data-k="${k}" value="${esc(periods[i][k])}" style="min-width:${w}px">`;
  $('#periods').innerHTML='<tr><th>부터</th><th>까지</th><th>근무기간</th><th>직위</th><th>프로그램명(비고)</th><th>총시간</th><th></th></tr>'+
- periods.map((r,i)=>`<tr><td>${inp(i,'from','date',130)}</td><td>${inp(i,'to','date',130)}</td><td style="white-space:nowrap"><b data-term="${i}"></b></td><td>${inp(i,'title','text',70)}</td><td>${inp(i,'program','text',160)}</td><td>${inp(i,'total','number',70)}</td><td><button type="button" class="btn sm d" data-drop="${i}">빼기</button></td></tr>`).join('');
+ periods.map((r,i)=>`<tr><td>${inp(i,'from','date',130)}</td><td>${inp(i,'to','date',130)}</td><td style="white-space:nowrap"><b data-term="${i}"></b></td><td>${inp(i,'title','text',70)}</td><td>${inp(i,'program','text',160)}</td><td>${inp(i,'total','text',70)}</td><td><button type="button" class="btn sm d" data-drop="${i}">빼기</button></td></tr>`).join('');
 }
 $('#periods').addEventListener('input',e=>{const {i,k}=e.target.dataset;if(k){periods[i][k]=e.target.value;renderCert()}});
 $('#periods').addEventListener('click',e=>{const i=e.target.dataset.drop;if(i!==undefined){periods.splice(+i,1);renderPeriods();renderCert()}});
@@ -287,7 +283,7 @@ function renderCert(){
  const warn=[overlap&&'계약기간이 서로 겹치는 건이 있습니다. 근무기간 합계를 확인해 주세요.',list.some(r=>r.to>o.date.value)&&'발급일 뒤에 끝나는 계약이 있습니다. 종료일까지 모두 합산됩니다.',periods.some(r=>r.from&&r.to&&!valid(r))&&'종료일이 시작일보다 빠른 기간은 증명서에서 뺐습니다.',same&&'같은 이름이 연락처별로 따로 묶여 있습니다. 대상자를 확인해 주세요.'].filter(Boolean);
  $('#certWarn').innerHTML=warn.join('<br>');$('#certWarn').classList.toggle('hide',!warn.length);
  const [y,mm,dd]=(o.date.value||today()).split('-');
- const body=list.map(r=>{const p=span(r.from,r.to);return `<tr style="height:11mm"><td style="font-size:10.5pt;white-space:nowrap">${esc(r.from)}</td><td colspan="2" style="font-size:10.5pt;white-space:nowrap">${esc(r.to)}</td><td>${term(p.m,p.d)}</td><td>${esc(r.grade)}</td><td colspan="2">${esc(r.title||'강사')}</td><td colspan="3">${esc(r.program)}${r.total?`<br>(총${esc(r.total)}시간)`:''}</td></tr>`});
+ const body=list.map(r=>{const p=span(r.from,r.to);return `<tr style="height:11mm"><td style="font-size:10.5pt;white-space:nowrap">${esc(r.from)}</td><td colspan="2" style="font-size:10.5pt;white-space:nowrap">${esc(r.to)}</td><td>${term(p.m,p.d)}</td><td>${esc(r.grade)}</td><td colspan="2">${esc(r.title||'강사')}</td><td colspan="3">${esc(r.program)}${r.total?`<br>(총${esc(String(r.total).replace(/^총|시간$/g,'').trim())}시간)`:''}</td></tr>`});
  if(list.length&&body.length<5)body.push('<tr style="height:11mm"><td colspan="4">이</td><td>하</td><td colspan="2">여</td><td colspan="3">백</td></tr>');
  while(body.length<5)body.push('<tr style="height:11mm"><td colspan="4"></td><td></td><td colspan="2"></td><td colspan="3"></td></tr>');
  const cols=[15.7,24.5,4.2,20.2,24.5,13.7,4.8,20,5.8,7.9,25.7].map(w=>`<col style="width:${w}mm">`).join('');
