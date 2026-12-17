@@ -105,6 +105,7 @@ th{background:#f8f9fb;font-size:12px;color:var(--muted);white-space:nowrap}
    <label class="s2">계약 공문번호<input name="doc" placeholder="교무-1234(2026.02.26.)"></label>
    <label>직위(증명서)<input name="title" value="강사"></label>
    <label>증명서의 구분 칸(비워도 됨)<input name="grade"></label>
+   <label>대장의 기재자(담당)<input name="writer"></label>
    <label class="s2">대장의 검토자(교감)<input name="vice"></label>
    <label class="s2">대장의 확인자(교장)<input name="principal"></label>
    <div class="s4" id="xTerm" style="color:var(--accent);font-weight:700"></div>
@@ -182,21 +183,21 @@ function saveCsv(name,table){
 /* ── 외부강사 ── */
 const xEntry=$('#xEntry');let xEditing=null;
 const won=v=>v?'시간당 '+Number(v).toLocaleString('ko-KR')+'원':'';
-const xSorted=()=>db.ext.slice().sort((a,b)=>a.signed.localeCompare(b.signed)||a.from.localeCompare(b.from));
-const xRows=()=>xSorted().filter(r=>!$('#xYear').value||schoolYear(r.signed)===$('#xYear').value);
+const xSorted=()=>db.ext.slice().sort((a,b)=>(a.seq||1e9)-(b.seq||1e9)||a.signed.localeCompare(b.signed)||a.from.localeCompare(b.from));
+const xRows=()=>xSorted().filter(r=>!$('#xYear').value||schoolYear(r.from)===$('#xYear').value);
 function renderExt(){
  $('#xCount').textContent=db.ext.length+'건';
  $('#xList').innerHTML='<tr><th>번호</th><th>구분</th><th>프로그램명</th><th>성명</th><th>계약기간</th><th>차시</th><th>강사료</th><th></th></tr>'+
  (db.ext.length?db.ext.map((r,i)=>({...r,n:i+1})).reverse().map(r=>`<tr><td>${r.n}</td><td><span class="tag">${esc(r.kind)}</span></td><td>${esc(r.program)}</td><td><b>${esc(r.person)}</b></td><td>${esc(dot(r.from))} ~ ${esc(dot(r.to))}</td><td>${esc(r.total)}</td><td>${esc(won(r.fee))}</td>
   <td style="white-space:nowrap"><button class="btn sm" data-edit="${esc(r.id)}">수정</button> <button class="btn sm d" data-del="${esc(r.id)}">삭제</button></td></tr>`).join('')
  :'<tr><td colspan="8" class="empty">아직 입력한 외부강사가 없습니다. 위에서 입력하고 [만들기]를 누르세요.</td></tr>');
- const sel=$('#xYear'),cur=sel.value,years=[...new Set(db.ext.map(r=>schoolYear(r.signed)))].sort().reverse();
+ const sel=$('#xYear'),cur=sel.value,years=[...new Set(db.ext.map(r=>schoolYear(r.from)))].sort().reverse();
  sel.innerHTML='<option value="">전체</option>'+years.map(y=>`<option value="${esc(y)}">${esc(y)}학년도</option>`).join('');
  sel.value=years.includes(cur)?cur:'';
  const rows=xRows();
  $('#xLedger').innerHTML=`<h3>${sel.value?esc(sel.value)+'학년도 ':''}교육과정내외 외부강사 대장</h3><table>
  <tr><th style="width:5%">연번</th><th style="width:9%">계약일자</th><th style="width:17%">프로그램명</th><th style="width:8%">강사명</th><th style="width:11%">주민등록번호</th><th style="width:13%">계약기간</th><th style="width:6%">총시수</th><th style="width:13%">계약근거 (공문번호)</th><th style="width:6%">기재자<br>(담당)</th><th style="width:6%">검토자<br>(교감)</th><th style="width:6%">확인자<br>(교장)</th><th class="noprint">관리</th></tr>
- ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(dot(r.signed))}</td><td>${esc(r.program)}</td><td>${esc(r.person)}</td><td></td><td>${esc(dot(r.from))}<br>~ ${esc(dot(r.to))}</td><td>${esc(r.total)}</td><td>${esc(r.doc)}</td><td></td><td>${esc(r.vice||db.school.vice)}</td><td>${esc(r.principal||db.school.principal)}</td><td class="noprint" style="white-space:nowrap"><button class="btn sm" data-edit="${esc(r.id)}">수정</button> <button class="btn sm d" data-del="${esc(r.id)}">삭제</button></td></tr>`).join('')}
+ ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(dot(r.signed))}</td><td>${esc(r.program)}</td><td>${esc(r.person)}</td><td></td><td>${esc(dot(r.from))}<br>~ ${esc(dot(r.to))}</td><td>${esc(r.total)}</td><td>${esc(r.doc)}</td><td>${esc(r.writer)}</td><td>${esc(r.vice||db.school.vice)}</td><td>${esc(r.principal||db.school.principal)}</td><td class="noprint" style="white-space:nowrap"><button class="btn sm" data-edit="${esc(r.id)}">수정</button> <button class="btn sm d" data-del="${esc(r.id)}">삭제</button></td></tr>`).join('')}
  ${('<tr>'+'<td style="height:34px"></td>'.repeat(11)+'<td class="noprint"></td></tr>').repeat(Math.max(0,10-rows.length))}</table>`;
 }
 function resetExt(){xEditing=null;xEntry.reset();$('#xTerm').textContent='';fillEntryAdmin();$('#xTitle').textContent='새 외부강사 계약 입력';$('#xSave').textContent='만들기'}
@@ -205,7 +206,7 @@ xEntry.addEventListener('submit',e=>{
  const r=Object.fromEntries(new FormData(xEntry));r.person=r.person.trim();
  if(!r.person)return alert('성명을 입력해 주세요.');
  if(r.to<r.from)return alert('계약 종료일이 시작일보다 빠릅니다.');
- if(xEditing)db.ext=db.ext.map(x=>x.id===xEditing?{...r,id:xEditing}:x);else db.ext.push({...r,id:uid()});
+ if(xEditing)db.ext=db.ext.map(x=>x.id===xEditing?{...x,...r,id:xEditing}:x);else db.ext.push({...r,id:uid()});
  persist();resetExt();render();
 });
 $('#xCancel').onclick=resetExt;
@@ -225,8 +226,8 @@ $('#xSample').onclick=()=>{
 $('#xClear').onclick=()=>{if(confirm('외부강사 계약을 모두 지울까요? 되돌릴 수 없습니다.')){db.ext=[];persist();resetExt();renderExt()}};
 $('#xYear').onchange=renderExt;
 $('#xCsv').onclick=()=>{
- const head=['연번','계약일자','프로그램명','강사명','주민등록번호','계약기간','총시수','계약근거(공문번호)','검토자(교감)','확인자(교장)'];
- saveCsv(`외부강사대장_개인정보_${today()}.csv`,[head,...xRows().map((r,i)=>[i+1,r.signed,r.program,r.person,'',`${dot(r.from)}~${dot(r.to)}`,r.total,r.doc,r.vice||db.school.vice,r.principal||db.school.principal])]);
+ const head=['연번','계약일자','프로그램명','강사명','주민등록번호','계약기간','총시수','계약근거(공문번호)','기재자(담당)','검토자(교감)','확인자(교장)'];
+ saveCsv(`외부강사대장_개인정보_${today()}.csv`,[head,...xRows().map((r,i)=>[i+1,r.signed,r.program,r.person,'',`${dot(r.from)}~${dot(r.to)}`,r.total,r.doc,r.writer||'',r.vice||db.school.vice,r.principal||db.school.principal])]);
 };
 
 
